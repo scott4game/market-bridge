@@ -79,13 +79,13 @@ func (p *TushareAShare) query(ctx context.Context, api string, params map[string
 	defer resp.Body.Close()
 	var payload tushareResponse
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return tushareResponse{}, fmt.Errorf("Tushare %s returned invalid JSON: %w", api, err)
+		return tushareResponse{}, fmt.Errorf("provider Tushare %s returned invalid JSON: %w", api, err)
 	}
 	if resp.StatusCode/100 != 2 {
-		return tushareResponse{}, fmt.Errorf("Tushare %s returned HTTP %d: %s", api, resp.StatusCode, payload.Msg)
+		return tushareResponse{}, fmt.Errorf("provider Tushare %s returned HTTP %d: %s", api, resp.StatusCode, payload.Msg)
 	}
 	if payload.Code != 0 {
-		return tushareResponse{}, fmt.Errorf("Tushare %s failed (code %d): %s", api, payload.Code, payload.Msg)
+		return tushareResponse{}, fmt.Errorf("provider Tushare %s failed (code %d): %s", api, payload.Code, payload.Msg)
 	}
 	return payload, nil
 }
@@ -123,14 +123,14 @@ func (p *TushareAShare) Bars(ctx context.Context, spec market.DatasetSpec) ([]ma
 	for _, symbol := range normalized.Symbols {
 		_, venue, symbolErr := market.NormalizeSymbol(symbol)
 		if symbolErr != nil || (venue != market.VenueSH && venue != market.VenueSZ) {
-			return nil, fmt.Errorf("Tushare A-share provider does not support %s", symbol)
+			return nil, fmt.Errorf("provider Tushare A-share provider does not support %s", symbol)
 		}
 	}
 	if !p.Supports(normalized) {
-		return nil, fmt.Errorf("Tushare A-share history supports 1d, 1w, and 1mo, got %s", normalized.Interval)
+		return nil, fmt.Errorf("provider Tushare A-share history supports 1d, 1w, and 1mo, got %s", normalized.Interval)
 	}
 	if normalized.Adjustment != market.Raw && normalized.Adjustment != market.ForwardAdjusted {
-		return nil, fmt.Errorf("Tushare A-share history supports raw and forward_adjusted, got %s", normalized.Adjustment)
+		return nil, fmt.Errorf("provider Tushare A-share history supports raw and forward_adjusted, got %s", normalized.Adjustment)
 	}
 	location, err := time.LoadLocation("Asia/Shanghai")
 	if err != nil {
@@ -189,7 +189,7 @@ func (p *TushareAShare) dailyBars(ctx context.Context, symbol string, from, to t
 			date, _ := tushareString(row["trade_date"])
 			factor, parseErr := tushareFloat(row["adj_factor"])
 			if parseErr != nil || factor <= 0 {
-				return nil, fmt.Errorf("Tushare returned an invalid adjustment factor for %s on %s", symbol, date)
+				return nil, fmt.Errorf("provider Tushare returned an invalid adjustment factor for %s on %s", symbol, date)
 			}
 			factors[date] = factor
 			if date > latestDate {
@@ -197,7 +197,7 @@ func (p *TushareAShare) dailyBars(ctx context.Context, symbol string, from, to t
 			}
 		}
 		if latestDate == "" {
-			return nil, fmt.Errorf("Tushare returned no adjustment factors for %s", symbol)
+			return nil, fmt.Errorf("provider Tushare returned no adjustment factors for %s", symbol)
 		}
 	}
 	result := make([]market.Bar, 0, len(rows))
@@ -276,7 +276,7 @@ func tushareRows(payload tushareResponse) ([]map[string]any, error) {
 	rows := make([]map[string]any, 0, len(payload.Data.Items))
 	for _, item := range payload.Data.Items {
 		if len(item) != len(payload.Data.Fields) {
-			return nil, fmt.Errorf("Tushare returned %d values for %d fields", len(item), len(payload.Data.Fields))
+			return nil, fmt.Errorf("provider Tushare returned %d values for %d fields", len(item), len(payload.Data.Fields))
 		}
 		row := make(map[string]any, len(item))
 		for index, field := range payload.Data.Fields {

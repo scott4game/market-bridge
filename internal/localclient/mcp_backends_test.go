@@ -30,7 +30,7 @@ func TestMCPGatewayDiscoveryAuthenticationAndErrorPreservation(t *testing.T) {
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer private-backend-fixture-token" || r.Header.Get("Cookie") != "" {
 			t.Error("credentials leaked or missing")
-			http.Error(w, "denied", 401)
+			http.Error(w, "denied", http.StatusUnauthorized)
 			return
 		}
 		transport.ServeHTTP(w, r)

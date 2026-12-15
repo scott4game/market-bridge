@@ -42,12 +42,12 @@ func run(raw string) error {
 	}
 	cfg, err := lbconfig.New()
 	if err != nil {
-		return fmt.Errorf("Longbridge configuration could not be loaded")
+		return fmt.Errorf("provider Longbridge configuration could not be loaded")
 	}
 	cfg.SetLogger(quietLogger{})
 	q, err := lbquote.NewFromCfg(cfg)
 	if err != nil {
-		return fmt.Errorf("Longbridge quote connection failed; verify credentials and connectivity")
+		return fmt.Errorf("provider Longbridge quote connection failed; verify credentials and connectivity")
 	}
 	defer q.Close()
 	p := &provider.LongbridgeOptions{Quote: q}

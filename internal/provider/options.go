@@ -184,7 +184,7 @@ func (m *MassiveOptions) Contracts(ctx context.Context, query OptionContractQuer
 func (m *MassiveOptions) OptionBars(ctx context.Context, contract string, from, to time.Time) ([]OptionBar, error) {
 	contract = strings.ToUpper(strings.TrimSpace(contract))
 	if !strings.HasPrefix(contract, "O:") || len(contract) < 5 {
-		return nil, errors.New("contract must be an OCC ticker prefixed with O:")
+		return nil, errors.New("contract must be an OCC ticker prefixed with O: (OCC format)")
 	}
 	if !from.Before(to) {
 		return nil, errors.New("from must be before to")

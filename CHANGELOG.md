@@ -1,6 +1,8 @@
 # 更新日志
 
-## 未发布
+## v0.4.0
+
+- go-server 新增可选的鉴权 MCP 接口，默认关闭。外部服务无需 go-client 即可使用六个只读工具。升级 Compose 后设置 `GO_SERVER_MCP_ENABLED=true`，参见[接入文档](docs/go-server-mcp.md)。
 
 ### 修复：美股复权、证券分类与历史请求错误
 

@@ -10,6 +10,7 @@ import (
 )
 
 type Server struct {
+	MCPEnabled                bool
 	Listen                    string
 	DataDir                   string
 	AuthDB                    string
@@ -85,7 +86,8 @@ type Server struct {
 func ServerFromEnv() Server {
 	legacyLongbridgeHistory := boolean("GO_SERVER_LONGBRIDGE_HISTORY_ENABLED", false)
 	return Server{
-		Listen: env("GO_SERVER_LISTEN", ":17601"), DataDir: env("GO_SERVER_DATA_DIR", "./data/server"), AuthDB: os.Getenv("GO_SERVER_AUTH_DB"),
+		MCPEnabled: boolean("GO_SERVER_MCP_ENABLED", false),
+		Listen:     env("GO_SERVER_LISTEN", ":17601"), DataDir: env("GO_SERVER_DATA_DIR", "./data/server"), AuthDB: os.Getenv("GO_SERVER_AUTH_DB"),
 		Provider: env("GO_SERVER_PROVIDER", "mock"), IndexProvider: strings.ToLower(strings.TrimSpace(env("GO_SERVER_INDEX_PROVIDER", "disabled"))), DataVersion: env("GO_SERVER_DATA_VERSION", "market-v1"),
 		IndexRoutes: os.Getenv("GO_SERVER_INDEX_ROUTES"),
 		BearerToken: os.Getenv("GO_SERVER_TOKEN"), MassiveAPIKey: os.Getenv("MASSIVE_API_KEY"), MassiveBaseURL: env("MASSIVE_BASE_URL", "https://api.massive.com"),
@@ -178,7 +180,7 @@ func (s Server) Validate() error {
 		return fmt.Errorf("MASSIVE_OPTIONS_API_KEY is required when GO_SERVER_OPTIONS_PROVIDER=massive")
 	}
 	if s.MassiveOptionsPerMinute < 0 || s.MassiveOptionsPerMonth < 0 {
-		return fmt.Errorf("Massive options request limits must be non-negative")
+		return fmt.Errorf("configured Massive options request limits must be non-negative")
 	}
 	liveProviders := s.EffectiveLiveProviders()
 	for _, name := range liveProviders {

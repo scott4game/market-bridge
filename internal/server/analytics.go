@@ -300,7 +300,7 @@ func (a *MarketAnalytics) loadBars(ctx context.Context, spec market.DatasetSpec,
 		return nil, "", freshErr
 	}
 	if requireTurnover && !barsHaveTurnover(bars) {
-		return nil, "", errors.New("Massive did not return VWAP turnover for every completed bar")
+		return nil, "", errors.New("provider Massive did not return VWAP turnover for every completed bar")
 	}
 	if a.clickhouse != nil && len(bars) > 0 {
 		if err := a.clickhouse.WriteBars(ctx, spec.Interval, spec.Adjustment, bars, uint64(time.Now().UnixMilli())); err != nil {

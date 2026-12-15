@@ -58,6 +58,7 @@ type RecentTradesReader interface {
 }
 
 type HTTP struct {
+	MCPEnabled        bool
 	USTail            *provider.USTail
 	Store             *Store
 	Token             string
@@ -85,6 +86,9 @@ type HTTP struct {
 
 func (h *HTTP) Handler() http.Handler {
 	mux := http.NewServeMux()
+	if h.MCPEnabled {
+		h.mountMCP(mux)
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("POST /v1/datasets", h.auth("history:read", h.create))
 	mux.HandleFunc("GET /v1/datasets/{id}", h.auth("history:read", h.status))
@@ -651,7 +655,7 @@ func (h *HTTP) auth(scope string, next http.HandlerFunc) http.HandlerFunc {
 			writeJSON(w, 401, map[string]string{"error": "unauthorized"})
 			return
 		}
-		if !principal.HasScope(scope) {
+		if scope != "" && !principal.HasScope(scope) {
 			writeJSON(w, 403, map[string]string{"error": "forbidden"})
 			return
 		}
@@ -794,13 +798,6 @@ func (h *HTTP) putWatchlist(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"symbols": symbols, "max_symbols": p.Quotas.LiveSymbols, "subscription_mode": "on_demand"})
 }
 
-func normalizeSymbol(symbol string) string {
-	normalized, _, err := market.NormalizeSymbol(symbol)
-	if err != nil {
-		return strings.ToUpper(strings.TrimSpace(symbol))
-	}
-	return normalized
-}
 func (h *HTTP) status(w http.ResponseWriter, r *http.Request) {
 	st := h.Store.Status(r.PathValue("id"))
 	code := 200
@@ -892,6 +889,10 @@ func wsWriteContext(ctx context.Context, c *websocket.Conn, v any) error {
 	return c.Write(ctx, websocket.MessageText, b)
 }
 func writeJSON(w http.ResponseWriter, code int, v any) {
+	if dst, ok := w.(*toolResponse); ok {
+		dst.status, dst.value = code, v
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)

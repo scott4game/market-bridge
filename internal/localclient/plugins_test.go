@@ -94,7 +94,7 @@ func TestPluginRedirectErrorsTimeoutAndCancellation(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Query().Get("case") {
 		case "redirect":
-			http.Redirect(w, r, sink.URL, 302)
+			http.Redirect(w, r, sink.URL, http.StatusFound)
 		case "rate":
 			w.Header().Set("Retry-After", "7")
 			w.WriteHeader(429)

@@ -1,6 +1,6 @@
 # market-bridge
 
-**English** | [简体中文](README.zh-CN.md) | [Changelog](CHANGELOG.md)
+**English** | [简体中文](README.zh-CN.md) | [Changelog](CHANGELOG.md) | [Direct go-server MCP access](docs/go-server-mcp.en.md)
 
 A market-data caching gateway for quantitative research, chart analysis, and local backtesting.
 

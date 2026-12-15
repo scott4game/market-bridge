@@ -205,7 +205,7 @@ func (c *Cache) Close() error {
 // fall back to Parquet and can use Redis again after it recovers.
 func (c *Cache) RedisHealthy(ctx context.Context) error {
 	if c.redis == nil {
-		return errors.New("Redis is disabled")
+		return errors.New("cache backend Redis is disabled")
 	}
 	return c.redis.Ping(ctx).Err()
 }
