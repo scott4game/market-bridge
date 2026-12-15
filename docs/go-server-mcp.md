@@ -88,11 +88,11 @@ get_provider_status
 
 ## 部署与升级
 
-按[服务端部署指南](server-operations.md)初始化服务。使用 v0.5.0 的 deploy/compose.server.yaml，在已有环境文件设置下列值；旧 Compose 必须补传开关。原生进程也读取相同开关，默认关闭。
+按[服务端部署指南](server-operations.md)初始化服务。使用 [当前部署模板](../deploy/compose.server.yaml)，在已有环境文件设置下列值；旧 Compose 必须补传开关。原生进程也读取相同开关，默认关闭。
 
 ```dotenv
 MARKET_BRIDGE_SERVER_IMAGE=docker.io/otsgame/market-bridge-server
-# 默认 latest，只有固定版本时才取消下一行注释
+# 新模板默认 latest；旧模板请显式设置 MARKET_BRIDGE_VERSION=latest。固定版本时取消下一行注释。
 # MARKET_BRIDGE_VERSION=v0.5.0
 GO_SERVER_MCP_ENABLED=true
 ```

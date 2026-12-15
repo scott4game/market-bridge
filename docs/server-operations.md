@@ -4,6 +4,18 @@
 
 本文面向只部署 `go-server` 的运维场景，覆盖 Docker Compose、Nginx/OpenResty、历史数据接口、Longbridge/Binance 实时行情和常见故障排查。示例域名统一使用 `stock.example.com`，执行前请替换成实际域名。
 
+## 镜像版本与升级
+
+使用[部署模板](../deploy/compose.server.yaml)时，删除或留空 `MARKET_BRIDGE_VERSION` 即使用 `latest`。如需固定版本，在 .env 设置 `MARKET_BRIDGE_VERSION=v0.5.0`。安装和升级脚本显式传入的 `--version` 优先。若旧模板仍要求版本，先把镜像标签部分改为 `${MARKET_BRIDGE_VERSION:-latest}`，或保留 `MARKET_BRIDGE_VERSION=latest`。
+
+`latest` 会随 dev 构建和正式发布更新。运行中的容器不会自动替换。在部署目录按需执行：
+
+```bash
+docker compose config --images
+docker compose pull go-server
+docker compose up -d go-server
+```
+
 ## 1. Provider 分工
 
 `go-server` 的历史数据与实时行情由两组独立配置控制：

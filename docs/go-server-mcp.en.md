@@ -88,11 +88,11 @@ get_provider_status
 
 ## Deployment and upgrade
 
-Start with the [server runbook](server-operations.md). Use deploy/compose.server.yaml from v0.5.0 and set these values in the existing environment file. Older Compose files must forward the new flag. Native mode reads the same flag, off by default.
+Start with the [server runbook](server-operations.md). Use the [current deployment template](../deploy/compose.server.yaml) and set these values in the existing environment file. Older Compose files must forward the new flag. Native mode reads the same flag, off by default.
 
 ```dotenv
 MARKET_BRIDGE_SERVER_IMAGE=docker.io/otsgame/market-bridge-server
-# Optional pin; default: latest
+# Current template: omit for latest. Older templates require MARKET_BRIDGE_VERSION=latest.
 # MARKET_BRIDGE_VERSION=v0.5.0
 GO_SERVER_MCP_ENABLED=true
 ```
