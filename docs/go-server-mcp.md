@@ -92,7 +92,8 @@ get_provider_status
 
 ```dotenv
 MARKET_BRIDGE_SERVER_IMAGE=docker.io/otsgame/market-bridge-server
-MARKET_BRIDGE_VERSION=v0.5.0
+# 默认 latest，只有固定版本时才取消下一行注释
+# MARKET_BRIDGE_VERSION=v0.5.0
 GO_SERVER_MCP_ENABLED=true
 ```
 

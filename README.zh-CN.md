@@ -102,7 +102,7 @@ docker compose up -d --force-recreate go-server
 
 镜像直接从 `docker.io/otsgame/market-bridge-server:latest` 拉取，不需要下载源码或本机编译。端口仅绑定 `127.0.0.1:17601`，由宿主机 Nginx 提供公网 HTTPS/WSS。
 
-需要固定版本时，部署完成后把 `.env` 中的 `MARKET_BRIDGE_VERSION` 改为发布标签，例如 `v0.2.0`，再执行 `docker compose up -d`。
+部署模板中 MARKET_BRIDGE_VERSION 未设置或为空时默认使用 latest。安装和升级脚本的 --version 优先于 .env。需要固定版本时，部署完成后把 `.env` 中的 `MARKET_BRIDGE_VERSION` 改为发布标签，例如 `v0.2.0`，再执行 `docker compose up -d`。
 
 服务端可连接宿主机或内网 Redis，集中承担所有客户端原有的 K 线热缓存。Docker 部署连接
 宿主机 Redis 时可使用：

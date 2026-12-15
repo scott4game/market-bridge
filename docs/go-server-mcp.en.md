@@ -92,7 +92,8 @@ Start with the [server runbook](server-operations.md). Use deploy/compose.server
 
 ```dotenv
 MARKET_BRIDGE_SERVER_IMAGE=docker.io/otsgame/market-bridge-server
-MARKET_BRIDGE_VERSION=v0.5.0
+# Optional pin; default: latest
+# MARKET_BRIDGE_VERSION=v0.5.0
 GO_SERVER_MCP_ENABLED=true
 ```
 

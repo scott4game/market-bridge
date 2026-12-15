@@ -2,7 +2,7 @@ name: market-bridge-client
 
 services:
   go-client:
-    image: ${MARKET_BRIDGE_CLIENT_IMAGE:?set MARKET_BRIDGE_CLIENT_IMAGE}:${MARKET_BRIDGE_VERSION:?set MARKET_BRIDGE_VERSION}
+    image: ${MARKET_BRIDGE_CLIENT_IMAGE:?set MARKET_BRIDGE_CLIENT_IMAGE}:${MARKET_BRIDGE_VERSION:-latest}
     pull_policy: ${MARKET_BRIDGE_PULL_POLICY:-always}
     environment:
       GO_CLIENT_LISTEN: 0.0.0.0:17600

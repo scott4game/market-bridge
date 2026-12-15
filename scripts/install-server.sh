@@ -4,7 +4,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
 INSTALL_DIR="/opt/market-bridge"
 INPUT_ENV=""
-VERSION="latest"
+VERSION=""
 LOCAL_BUILD=false
 
 usage(){ cat <<'EOF'
@@ -26,6 +26,7 @@ esac; done
 need_docker
 INPUT_ENV="$(absolute_path "$INPUT_ENV")"
 load_env "$INPUT_ENV"; validate_server_env
+VERSION="${VERSION:-${MARKET_BRIDGE_VERSION:-latest}}"
 
 mkdir -p "$INSTALL_DIR"
 copy_file "$SCRIPT_ROOT/deploy/compose.server.yaml" "$INSTALL_DIR/compose.yaml" 644

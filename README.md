@@ -109,7 +109,7 @@ location / {
 }
 ```
 
-To pin a release, set `MARKET_BRIDGE_VERSION` in `.env`, for example `v0.2.0`, and recreate the container.
+Deployment templates use latest when MARKET_BRIDGE_VERSION is unset or empty. An explicit --version overrides the .env setting. To pin a release, set `MARKET_BRIDGE_VERSION` in `.env`, for example `v0.2.0`, and recreate the container.
 
 The systemd installer is also available:
 

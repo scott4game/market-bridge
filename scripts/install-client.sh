@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
-MODE="docker";INPUT_ENV="";VERSION="latest";LOCAL_BUILD=false
+MODE="docker";INPUT_ENV="";VERSION="";LOCAL_BUILD=false
 STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/market-bridge"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/market-bridge"
 BIN_DIR="$HOME/.local/bin"
@@ -17,6 +17,7 @@ while (($#));do case "$1" in --env)INPUT_ENV="${2:?}";shift 2;;--version)VERSION
 [[ -n "$INPUT_ENV" ]] || die "--env is required"
 need curl
 INPUT_ENV="$(absolute_path "$INPUT_ENV")";load_env "$INPUT_ENV";validate_client_env
+VERSION="${VERSION:-${MARKET_BRIDGE_VERSION:-latest}}"
 mkdir -p "$STATE_DIR" "$CONFIG_DIR" "$BIN_DIR";copy_file "$INPUT_ENV" "$CONFIG_DIR/.env" 600;ENV_FILE="$CONFIG_DIR/.env"
 set_env_value "$ENV_FILE" MARKET_BRIDGE_VERSION "$VERSION";set_env_value "$ENV_FILE" GO_CLIENT_CACHE_DIRECTORY "$STATE_DIR/cache";printf '%s\n' "$MODE" >"$STATE_DIR/install-mode";printf '%s\n' "$VERSION" >"$STATE_DIR/version"
 
