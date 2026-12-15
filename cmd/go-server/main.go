@@ -22,6 +22,8 @@ import (
 	"github.com/scott4game/market-bridge/internal/provider"
 	marketserver "github.com/scott4game/market-bridge/internal/server"
 	"github.com/scott4game/market-bridge/internal/storage"
+
+	"github.com/scott4game/market-bridge/internal/mcpaccess"
 )
 
 func main() {
@@ -30,6 +32,10 @@ func main() {
 		cfg.AuthDB = filepath.Join(cfg.DataDir, "auth.db")
 	}
 	if len(os.Args) > 1 && os.Args[1] == "admin" {
+		if len(os.Args) > 2 && os.Args[2] == "mcp" {
+			mcpAdmin(cfg, os.Args[3:])
+			return
+		}
 		adminCommand(cfg)
 		return
 	}
@@ -129,6 +135,18 @@ func main() {
 	historyDataVersion := fmt.Sprintf("%s:ashare=%s:hk=%s:%s", cfg.DataVersion, cfg.AShareProvider, cfg.HKProvider, cfg.IndexRoutingVersion())
 	if err := os.MkdirAll(filepath.Dir(cfg.AuthDB), 0o755); err != nil {
 		log.Fatal(err)
+	}
+	var mcpStore *mcpaccess.Store
+	if cfg.MCPEnabled {
+		db, openErr := mcpaccess.Open(cfg.DataDir, cfg.MCPLimits)
+		if openErr != nil {
+			log.Fatal(openErr)
+		}
+		defer db.Close()
+		if startErr := db.Start(ctx); startErr != nil {
+			log.Fatal(startErr)
+		}
+		mcpStore = db
 	}
 	auth, err := access.Open(cfg.AuthDB, cfg.BearerToken)
 	if err != nil {
@@ -333,7 +351,7 @@ func main() {
 	}
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           (&marketserver.HTTP{MCPEnabled: cfg.MCPEnabled, USTail: usTail, Store: store, Token: cfg.BearerToken, Access: auth, Limiter: limiter, Live: hub, Usage: usage, OptionsUsage: optionsUsage, Options: optionsCatalog, OptionsLive: optionsLive, ProviderStatus: providerStatus, ClickHouseEnabled: cfg.ClickHouseEnabled, ClickHouse: historicalClickHouse, RedisEnabled: cfg.RedisEnabled, Redis: redisCache, HistoryCatalog: historyCatalog, DataVersion: historyDataVersion, EmptyCoverageTTL: cfg.EmptyCoverageTTL, HistoryRetention: cfg.ClickHouseRetention, RecentTrades: recentTrades, News: newsService, SecurityProfiles: securityProfiles, Analytics: marketAnalytics}).Handler(),
+		Handler:           (&marketserver.HTTP{MCP: mcpStore, USTail: usTail, Store: store, Token: cfg.BearerToken, Access: auth, Limiter: limiter, Live: hub, Usage: usage, OptionsUsage: optionsUsage, Options: optionsCatalog, OptionsLive: optionsLive, ProviderStatus: providerStatus, ClickHouseEnabled: cfg.ClickHouseEnabled, ClickHouse: historicalClickHouse, RedisEnabled: cfg.RedisEnabled, Redis: redisCache, HistoryCatalog: historyCatalog, DataVersion: historyDataVersion, EmptyCoverageTTL: cfg.EmptyCoverageTTL, HistoryRetention: cfg.ClickHouseRetention, RecentTrades: recentTrades, News: newsService, SecurityProfiles: securityProfiles, Analytics: marketAnalytics}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    1 << 20,

@@ -2,7 +2,7 @@ package server
 
 import (
 	"bytes"
-	"database/sql"
+
 	"encoding/json"
 	"net/http/httptest"
 	"testing"
@@ -11,12 +11,14 @@ import (
 	"github.com/scott4game/market-bridge/internal/access"
 	"github.com/scott4game/market-bridge/internal/news"
 	"github.com/scott4game/market-bridge/internal/provider"
+
+	"github.com/scott4game/market-bridge/internal/mcpaccess"
 )
 
 func TestServerMCP(t *testing.T) {
 	ctx := t.Context()
 	dir := t.TempDir()
-	auth, err := access.Open(dir+"/auth.db", "")
+	auth, err := access.Open(dir+"/auth.db", "admin-secret")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,12 +72,26 @@ func TestServerMCP(t *testing.T) {
 	}
 	bearer := "Bearer " + key
 	request("/mcp", bearer, "", 404)
-	h.MCPEnabled = true
+	db, err := mcpaccess.Open(dir, mcpaccess.Limits{RPM: 600, Concurrent: 8, Global: 32, Seconds: 120, Days: 30})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = db.Change("user create", "research", "", 0, 0); err != nil {
+		t.Fatal(err)
+	}
+	token, err := db.CreateKey("research", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.MCP = db
+	bearer = "Bearer " + token
 	handler = h.Handler()
-	for _, v := range []string{"", "Bearer invalid", key} {
+	for _, v := range []string{"", "Bearer invalid", key, "Bearer " + key, "Bearer admin-secret", token} {
 		request("/mcp", v, "", 401)
 	}
-	request("/v1/storage/status", bearer, nil, 200)
+	request("/v1/storage/status", bearer, nil, 404)
+	request("/v1/me", bearer, nil, 401)
 	rpc := func(method string, params any) map[string]any {
 		t.Helper()
 		return request("/mcp", bearer, map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, 200)
@@ -108,31 +124,14 @@ func TestServerMCP(t *testing.T) {
 			t.Fatalf("%s: %+v", tc.name, data)
 		}
 		if tc.name == "get_bars" {
-			rest := request("/v1/history/bars", bearer, map[string]any{"spec": data["spec"]}, 200)["bars"].([]any)
+			rest := request("/v1/history/bars", "Bearer "+key, map[string]any{"spec": data["spec"]}, 200)["bars"].([]any)
 			if len(rest) < 2 || data["truncated"] != true || data["count"] != float64(1) || data["bars"].([]any)[0].(map[string]any)["timestamp"] != rest[len(rest)-1].(map[string]any)["timestamp"] {
 				t.Fatal(data)
 			}
 		}
 	}
-	db, err := sql.Open("sqlite", dir+"/auth.db")
-	if err != nil {
+	if err = db.Change("quota set", "research", "", 1, 1); err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
-	if _, err = db.Exec("UPDATE api_keys SET scopes='news:read'"); err != nil {
-		t.Fatal(err)
-	}
-	request("/v1/storage/status", bearer, nil, 403)
-	if len(result(rpc("tools/list", map[string]any{}))["tools"].([]any)) != 1 {
-		t.Fatal("scope leak")
-	}
-	if rpc("tools/call", map[string]any{"name": "get_bars", "arguments": bars})["error"] == nil {
-		t.Fatal("unauthorized tool")
-	}
-	q := access.DefaultQuotas("member")
-	q.RequestsPerMinute = 1
-	if err := auth.SetQuotas(ctx, user.Name, q); err != nil {
-		t.Fatal(err)
-	}
-	request("/mcp", bearer, "", 429)
+	request("/mcp", bearer, map[string]any{"method": "ping"}, 429)
 }

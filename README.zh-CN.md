@@ -2,6 +2,8 @@
 
 [English](README.md) | **简体中文** | [更新日志](CHANGELOG.md) | [go-server MCP 直连指南](docs/go-server-mcp.md)
 
+[MCP v0.5.0 · independent business keys / 独立业务密钥与负载排查](docs/mcp-operations.md)
+
 面向量化研究、行情分析与本地回测的数据缓存网关。
 
 market-bridge 将远程行情服务与本地分析环境分离，通过多级缓存减少重复拉取，并为 K 线图表和策略回测提供一致的数据访问入口。

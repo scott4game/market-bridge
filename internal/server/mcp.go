@@ -8,10 +8,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/scott4game/market-bridge/internal/access"
+
 	"github.com/scott4game/market-bridge/internal/buildinfo"
 	"github.com/scott4game/market-bridge/internal/market"
 	"github.com/scott4game/market-bridge/internal/marketmcp"
@@ -76,20 +75,8 @@ func (h *HTTP) mountMCP(mux *http.ServeMux) {
 		}}
 	transport := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
 		s := mcp.NewServer(&mcp.Implementation{Name: "market-bridge-server", Version: buildinfo.Current().Version}, nil)
-		p, ok := access.PrincipalFromContext(r.Context())
-		tools.Bind(s, func(scope string) bool { return ok && p.HasScope(scope) })
+		tools.Bind(s, func(string) bool { return true })
 		return s
 	}, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, PropagateRequestCancellation: true, MaxRequestBodyBytes: 1 << 20, DisableLocalhostProtection: true})
-	protect := func(scope string, fn http.HandlerFunc) http.HandlerFunc {
-		secured := h.auth(scope, fn)
-		return func(w http.ResponseWriter, r *http.Request) {
-			if h.Access == nil || len(r.Header.Values("Authorization")) != 1 || !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
-				writeJSON(w, 401, map[string]string{"error": "personal Bearer key required"})
-				return
-			}
-			secured(w, r)
-		}
-	}
-	mux.HandleFunc("/mcp", protect("", transport.ServeHTTP))
-	mux.HandleFunc("GET /v1/storage/status", protect("profile:read", h.storageCapabilities))
+	mux.HandleFunc("/mcp", h.MCP.Handler(transport))
 }

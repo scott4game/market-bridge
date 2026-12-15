@@ -7,9 +7,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/scott4game/market-bridge/internal/mcpaccess"
 )
 
 type Server struct {
+	MCPLimits                 mcpaccess.Limits
 	MCPEnabled                bool
 	Listen                    string
 	DataDir                   string
@@ -86,6 +89,7 @@ type Server struct {
 func ServerFromEnv() Server {
 	legacyLongbridgeHistory := boolean("GO_SERVER_LONGBRIDGE_HISTORY_ENABLED", false)
 	return Server{
+		MCPLimits:  mcpaccess.Limits{RPM: integer("GO_SERVER_MCP_REQUESTS_PER_MINUTE", 600), Concurrent: integer("GO_SERVER_MCP_MAX_CONCURRENT", 8), Global: integer("GO_SERVER_MCP_GLOBAL_MAX_CONCURRENT", 32), Seconds: integer("GO_SERVER_MCP_TIMEOUT_SECONDS", 120), Days: integer("GO_SERVER_MCP_AUDIT_RETENTION_DAYS", 30)},
 		MCPEnabled: boolean("GO_SERVER_MCP_ENABLED", false),
 		Listen:     env("GO_SERVER_LISTEN", ":17601"), DataDir: env("GO_SERVER_DATA_DIR", "./data/server"), AuthDB: os.Getenv("GO_SERVER_AUTH_DB"),
 		Provider: env("GO_SERVER_PROVIDER", "mock"), IndexProvider: strings.ToLower(strings.TrimSpace(env("GO_SERVER_INDEX_PROVIDER", "disabled"))), DataVersion: env("GO_SERVER_DATA_VERSION", "market-v1"),
@@ -132,6 +136,15 @@ func (s Server) EffectiveLiveProviders() []string {
 }
 
 func (s Server) Validate() error {
+	if s.MCPEnabled {
+		l := s.MCPLimits
+		if l.RPM < 1 || l.Concurrent < 1 || l.Global < 1 || l.Seconds < 1 || l.Seconds > 86400 || l.Days < 1 || l.Days > 3650 {
+			return fmt.Errorf("invalid MCP limits")
+		}
+		if strings.HasPrefix(s.BearerToken, "mcp_") {
+			return fmt.Errorf("reserved MCP prefix in server token")
+		}
+	}
 	if _, err := s.ParsedIndexRoutes(); err != nil {
 		return err
 	}

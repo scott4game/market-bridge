@@ -1,5 +1,10 @@
 # 更新日志
 
+## v0.5.0
+
+- Breaking: MCP now requires dedicated mcp_ business keys. Old REST keys and storage probes are no longer supported. [Migration and operations](docs/mcp-operations.md).
+- 所有业务使用相同六个工具；新增独立限流、调用审计及中断追踪。
+
 ## v0.4.0
 
 - go-server 新增可选的鉴权 MCP 接口，默认关闭。外部服务无需 go-client 即可使用六个只读工具。升级 Compose 后设置 `GO_SERVER_MCP_ENABLED=true`，参见[接入文档](docs/go-server-mcp.md)。

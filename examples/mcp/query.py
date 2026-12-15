@@ -1,3 +1,4 @@
+# MB_KEY: independent mcp_ credential for one business (v0.5.0+).
 """uv run --python 3.12 --with 'mcp>=1.23,<2' query.py"""
 import asyncio
 import json

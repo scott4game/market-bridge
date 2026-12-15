@@ -1,3 +1,4 @@
+// MB_KEY: independent mcp_ credential for one business (v0.5.0+).
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 

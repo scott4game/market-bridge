@@ -21,6 +21,8 @@ import (
 	"github.com/scott4game/market-bridge/internal/market"
 	"github.com/scott4game/market-bridge/internal/news"
 	"github.com/scott4game/market-bridge/internal/provider"
+
+	"github.com/scott4game/market-bridge/internal/mcpaccess"
 )
 
 type UsageReader interface {
@@ -58,7 +60,7 @@ type RecentTradesReader interface {
 }
 
 type HTTP struct {
-	MCPEnabled        bool
+	MCP               *mcpaccess.Store
 	USTail            *provider.USTail
 	Store             *Store
 	Token             string
@@ -86,7 +88,7 @@ type HTTP struct {
 
 func (h *HTTP) Handler() http.Handler {
 	mux := http.NewServeMux()
-	if h.MCPEnabled {
+	if h.MCP != nil {
 		h.mountMCP(mux)
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
@@ -655,7 +657,7 @@ func (h *HTTP) auth(scope string, next http.HandlerFunc) http.HandlerFunc {
 			writeJSON(w, 401, map[string]string{"error": "unauthorized"})
 			return
 		}
-		if scope != "" && !principal.HasScope(scope) {
+		if !principal.HasScope(scope) {
 			writeJSON(w, 403, map[string]string{"error": "forbidden"})
 			return
 		}

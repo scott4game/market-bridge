@@ -88,7 +88,13 @@ jobs:
       - name: Generate checksums
         run: cd dist && sha256sum *.tar.gz > SHA256SUMS
       - name: Publish GitHub Release
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          extra=()
+          if [[ -f "$notes" ]]; then
+            extra+=(--notes-file "$notes")
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag "${extra[@]}"
 
   images:
     needs: test

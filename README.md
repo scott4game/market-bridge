@@ -2,6 +2,8 @@
 
 **English** | [简体中文](README.zh-CN.md) | [Changelog](CHANGELOG.md) | [Direct go-server MCP access](docs/go-server-mcp.en.md)
 
+[MCP v0.5.0 · independent business keys / 独立业务密钥与负载排查](docs/mcp-operations.md)
+
 A market-data caching gateway for quantitative research, chart analysis, and local backtesting.
 
 market-bridge separates remote provider access from the local analysis environment. It reduces repeated downloads through layered caching and gives charts, strategies, and AI agents a consistent data interface.

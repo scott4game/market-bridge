@@ -1,5 +1,7 @@
 # go-server 部署、验证与故障排查
 
+[MCP 独立用户、限流与崩溃排查](mcp-operations.md)
+
 本文面向只部署 `go-server` 的运维场景，覆盖 Docker Compose、Nginx/OpenResty、历史数据接口、Longbridge/Binance 实时行情和常见故障排查。示例域名统一使用 `stock.example.com`，执行前请替换成实际域名。
 
 ## 1. Provider 分工

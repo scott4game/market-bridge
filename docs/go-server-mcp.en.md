@@ -1,17 +1,17 @@
-# go-server MCP · v0.4.0
+# go-server MCP · v0.5.0
 
 [English](go-server-mcp.en.md) | [简体中文](go-server-mcp.md)
 
 ## Quick start
 
-External service → HTTPS gateway → go-server. No go-client installation is needed; existing clients remain independent. Ask the operator for the HTTPS origin and a dedicated member API key. Do not use a go-client remote token or provider credential.
+Assign one MCP user per business. All users share the same HTTPS URL and six tools. No go-client required. Migration from v0.4.0 requires new mcp_ keys: admin and mbk_ credentials no longer work for MCP.
 
 ```bash
 # Bash
 export MB_ORIGIN=https://stock.example.com
-read -rsp 'API key: ' MB_KEY
+read -rsp 'MCP key: ' MB_KEY
 export MB_KEY
-curl -fsS -H @- "$MB_ORIGIN/v1/storage/status" <<<"Authorization: Bearer $MB_KEY"
+# Run any example below to verify connectivity
 ```
 
 From the repository root, run any example below. Without a checkout, download the linked files (including package.json for TypeScript), omit the directory prefix and set --prefix to a dot inside the example directory.
@@ -33,13 +33,13 @@ Examples query NVDA daily bars. Mock mode returns five bars for this range with 
 Use Streamable HTTP. Include these headers on every POST /mcp; store the key on your backend only.
 
 ```http
-Authorization: Bearer <personal API key>
+Authorization: Bearer <MCP key>
 Content-Type: application/json
 Accept: application/json, text/event-stream
 MCP-Protocol-Version: 2025-11-25
 ```
 
-See the curl script for the full exchange. Send initialize, use the negotiated version, then notifications/initialized (202 without body), tools/list and tools/call. Stateless JSON responses need no session ID. Each request counts against the member quota.
+See the curl script for the full exchange. Send initialize, use the negotiated version, then notifications/initialized (202 without body), tools/list and tools/call. Stateless JSON responses need no session ID. Each request counts against the MCP user quota.
 
 ```json
 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_bars","arguments":{"symbol":"NVDA","interval":"1d","from":"2026-08-03T00:00:00Z","to":"2026-08-10T00:00:00Z","limit":1000}}}
@@ -49,16 +49,16 @@ Check HTTP status, JSON-RPC error and result.isError before reading result.struc
 
 ## Tool reference
 
-Required arguments, optional arguments and defaults follow. Omitted optional filters impose no constraint. Types are strings unless noted. Discovery is scoped to the account; data still depends on provider availability.
+All users receive the same tools. Arguments are strings unless noted; omitted filters impose no constraint. Data depends on configured feeds.
 
-| Tool / scope | 必填 / Required | 可选 / Optional |
+| Tool | 必填 / Required | 可选 / Optional |
 |---|---|---|
-| get_bars · history:read | symbol, interval, from, to (RFC3339) | session (market default), adjustment=auto, limit:int=100 |
-| get_recent_trades · live:read | symbol (Longbridge) | limit:int=100 |
-| get_news · news:read | — | symbols:string[] (all US), kinds:string[] (stock_news, press_release), before_sequence:int64=0, after_sequence:int64=0, limit:int=50 |
-| get_option_contracts · history:read | underlying (US) | type (call/put), expiration_from, expiration_to, as_of (YYYY-MM-DD), strike_gte:number, strike_lte:number, offset:int=0, limit:int=100 |
-| get_option_bars · history:read | contract (O: OCC), from, to (YYYY-MM-DD / RFC3339) | limit:int=100 |
-| get_provider_status · profile:read | — | — |
+| get_bars | symbol, interval, from, to (RFC3339) | session (market default), adjustment=auto, limit:int=100 |
+| get_recent_trades | symbol (Longbridge) | limit:int=100 |
+| get_news | — | symbols:string[] (all US), kinds:string[] (stock_news, press_release), before_sequence:int64=0, after_sequence:int64=0, limit:int=50 |
+| get_option_contracts | underlying (US) | type (call/put), expiration_from, expiration_to, as_of (YYYY-MM-DD), strike_gte:number, strike_lte:number, offset:int=0, limit:int=100 |
+| get_option_bars | contract (O: OCC), from, to (YYYY-MM-DD / RFC3339) | limit:int=100 |
+| get_provider_status | — | — |
 
 Sample arguments → selected structuredContent fields, with illustrative values.
 
@@ -88,41 +88,41 @@ get_provider_status
 
 ## Deployment and upgrade
 
-Start with the [server runbook](server-operations.md). Use deploy/compose.server.yaml from v0.4.0 and set these values in the existing environment file. Older Compose files must forward the new flag. Native mode reads the same flag, off by default.
+Start with the [server runbook](server-operations.md). Use deploy/compose.server.yaml from v0.5.0 and set these values in the existing environment file. Older Compose files must forward the new flag. Native mode reads the same flag, off by default.
 
 ```dotenv
 MARKET_BRIDGE_SERVER_IMAGE=docker.io/otsgame/market-bridge-server
-MARKET_BRIDGE_VERSION=v0.4.0
+MARKET_BRIDGE_VERSION=v0.5.0
 GO_SERVER_MCP_ENABLED=true
 ```
 
-In the configured Compose directory, create the member only once.
+Create each user once and issue one or more keys in the configured Compose directory.
 
 ```bash
 docker compose pull go-server
 docker compose up -d --force-recreate go-server
-docker compose exec go-server go-server admin user create --name research --role member
-docker compose exec go-server go-server admin key create --user research --name assistant
+docker compose exec go-server go-server admin mcp user create --name research
+docker compose exec go-server go-server admin mcp key create --user research --name assistant
 ```
-
+Keys are displayed once and stored as hashes. Persist /data and use one serving process per mcp.db. Forward Authorization in the HTTPS server block:
 The key is shown once. Preserve the auth database. Disable the flag and recreate to withdraw both routes. Example inside an HTTPS server block on the same host (adjust port and retain existing routes):
 
 ```nginx
-location ~ ^/(mcp|v1/storage/status)$ {
+location = /mcp {
     proxy_pass http://127.0.0.1:17601;
     proxy_http_version 1.1;
     proxy_set_header Authorization $http_authorization;
     proxy_set_header Host $host;
     proxy_buffering off;
-    proxy_read_timeout 120s;
+    proxy_read_timeout 130s;
 }
 ```
 
-## SAILING integration and troubleshooting
+## Migration and troubleshooting
 
-Admin → External services → Research & markets: enter the HTTPS origin without a path, trailing slash or /mcp, and the raw member key without Bearer. Save before testing. The check calls GET /v1/storage/status (profile:read), initializes MCP and looks for get_bars. Run a research task to verify the bars array, timestamps and source. The current research integration calls only get_bars.
+Use /mcp only. Replace the old /v1/storage/status probe with initialize → notifications/initialized → ping → tools/list. Keys belonging to the same user share quotas. See the [operations guide](mcp-operations.md).
 
-- 401: check key validity, expiry and header forwarding. 403 or missing tool: check scopes.
+- 401: check MCP key revocation, user status and Authorization forwarding.
 - 404: check version, flag and path. Do not duplicate /mcp. Avoid redirects.
 - 429: respect Retry-After. For protocol errors check Accept, version negotiation and proxy settings. Shorten ranges on timeout.
 - Tool errors: verify arguments, get_provider_status, subscription and provider configuration. Upstream failure does not mean zero trades.
