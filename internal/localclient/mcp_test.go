@@ -133,7 +133,7 @@ func TestMCPQueryTools(t *testing.T) {
 	mcpCall(t, s, "get_recent_trades", map[string]any{"symbol": "NVDA", "limit": 2}, false)
 	mcpCall(t, s, "get_provider_status", map[string]any{}, false)
 	contracts := mcpCall(t, s, "get_option_contracts", map[string]any{"underlying": "NVDA", "limit": 1, "offset": 1}, false)
-	if contracts["next_offset"] != float64(2) || contracts["contracts"].([]any)[0].(map[string]any)["ticker"] != "O:BBB" {
+	if contracts["source"] != "mock" || contracts["next_offset"] != float64(2) || contracts["contracts"].([]any)[0].(map[string]any)["ticker"] != "O:BBB" {
 		t.Fatalf("contracts=%v", contracts)
 	}
 	optionBars := mcpCall(t, s, "get_option_bars", map[string]any{"contract": "O:NVDA", "from": "2026-09-07", "to": "2026-09-08", "limit": 1}, false)

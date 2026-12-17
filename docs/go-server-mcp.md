@@ -26,7 +26,7 @@ npm install --prefix examples/mcp --ignore-scripts --no-package-lock
 node examples/mcp/query.mts
 ```
 
-示例查询 NVDA 日线。Mock 模式下示例区间返回 5 根，最后一根来自 mock；真实服务请按套餐选择可用日期。
+示例查询 NVDA 日线。示例在分页前有 5 根 K 线，请按实际可用范围选择日期。
 
 ## 连接与协议
 
@@ -51,10 +51,12 @@ MCP-Protocol-Version: 2025-11-25
 
 所有用户可调用同样的工具。除特别注明外参数为字符串；可选过滤条件默认不限。实际行情取决于数据源。
 
+服务端 MCP 保留 source、provider、plan 字段，值统一为空字符串。按 us、hk、ashare、index、crypto、options、options_live、news、live 和 history_policy 查看状态；providers 映射为空。部分数据警告保留错误码与重试信息。
+
 | Tool | 必填 / Required | 可选 / Optional |
 |---|---|---|
 | get_bars | symbol, interval, from, to (RFC3339) | session (market default), adjustment=auto, limit:int=100 |
-| get_recent_trades | symbol (Longbridge) | limit:int=100 |
+| get_recent_trades | symbol (US, HK, SH, SZ) | limit:int=100 |
 | get_news | — | symbols:string[] (all US), kinds:string[] (stock_news, press_release), before_sequence:int64=0, after_sequence:int64=0, limit:int=50 |
 | get_option_contracts | underlying (US) | type (call/put), expiration_from, expiration_to, as_of (YYYY-MM-DD), strike_gte:number, strike_lte:number, offset:int=0, limit:int=100 |
 | get_option_bars | contract (O: OCC), from, to (YYYY-MM-DD / RFC3339) | limit:int=100 |
@@ -65,17 +67,17 @@ MCP-Protocol-Version: 2025-11-25
 ```text
 get_bars
 {"symbol":"NVDA","interval":"1d","from":"2026-08-03T00:00:00Z","to":"2026-08-10T00:00:00Z","limit":1}
-→ {"bars":[{"timestamp":"2026-08-07T00:00:00Z","close":"251.850000","completed":true,"source":"mock"}],"count":1,"total_count":5,"truncated":true,"source":"provider","spec":{"session":"regular"}}
+→ {"bars":[{"timestamp":"2026-08-07T00:00:00Z","close":"251.850000","completed":true,"source":""}],"count":1,"total_count":5,"truncated":true,"source":"","spec":{"session":"regular"}}
 get_recent_trades
 {"symbol":"700.HK","limit":5} → {"symbol":"700.HK","trades":[]}
 get_news
-{"symbols":["NVDA"],"limit":10} → {"news":[],"latest_sequence":0}
+{"symbols":["NVDA"],"limit":10} → {"news":[{"sequence":1,"provider":""}],"latest_sequence":1}
 get_option_contracts
-{"underlying":"NVDA","type":"put"} → {"contracts":[{"ticker":"O:NVDA261002P00190000"}],"count":1,"total_count":1,"truncated":false}
+{"underlying":"NVDA","type":"put"} → {"source":"","contracts":[{"ticker":"O:NVDA261002P00190000","source":""}],"count":1,"total_count":1,"truncated":false}
 get_option_bars
-{"contract":"O:NVDA261002P00190000","from":"2026-08-27","to":"2026-08-30"} → {"bars":[{"timestamp":"2026-08-28T00:00:00Z","close":"1.300000"}],"count":1}
+{"contract":"O:NVDA261002P00190000","from":"2026-08-27","to":"2026-08-30"} → {"source":"","bars":[{"timestamp":"2026-08-28T00:00:00Z","close":"1.300000","source":""}],"count":1}
 get_provider_status
-{} → {"longbridge":{"state":"disabled"}}
+{} → {"us":{"state":"enabled","provider":"","plan":""},"live":{"state":"disabled","provider":""},"history_policy":{"cooldown_seconds":600,"providers":{},"routes":{"us":{"provider":"","max_years":5}}}}
 ```
 
 ## 行情与分页
@@ -83,8 +85,8 @@ get_provider_status
 - 美股 NVDA：regular，默认 split_adjusted，可选 extended 时段及 raw、forward_adjusted。港股 700.HK、A 股 600519.SH / 000001.SZ：regular，默认 forward_adjusted，也可 raw。BTCUSDT.BINANCE：continuous、raw。
 - 使用 UTC、左闭右开时间区间，日期按 UTC 零点。周期 1m,3m,5m,10m,15m,30m,1h,2h,3h,4h,1d,1w,1mo,1y 受数据源限制。期权沿用上游粒度。
 - limit 范围 1–1000，新闻 1–500。K 线按时间升序保留最近 N 根，truncated=true 时将 to 移到最早返回时间继续向前查询。limit 只限制返回量；大区间应分段。合约按 ticker 排序，使用 next_offset。
-- 新闻向前翻页使用 next_before_sequence 作为 before_sequence；增量查询使用 after_sequence，两个游标互斥。逐笔需要 Longbridge，新闻需要新闻源，期权需要 Massive Options。
-- 价格字符串用十进制解析。检查 source、时间戳、completed、warning 和 complete=false；缓存或延迟行情并非实时保证，部分数据不能当作完整样本。
+- 新闻向前翻页使用 next_before_sequence 作为 before_sequence；增量查询使用 after_sequence，两个游标互斥。逐笔、新闻和期权各自需要相应的数据服务。
+- 价格字符串用十进制解析。检查时间戳、completed、warning 和 complete=false；缓存或延迟行情并非实时保证，部分数据不能当作完整样本。
 
 ## 部署与升级
 

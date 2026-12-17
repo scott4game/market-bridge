@@ -2,10 +2,10 @@ package marketmcp
 
 import (
 	"context"
-
 	"errors"
-
 	"net/url"
+	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -28,7 +28,7 @@ type mcpBarsInput struct {
 }
 
 type mcpTradesInput struct {
-	Symbol string `json:"symbol" jsonschema:"Longbridge security symbol; Binance is unsupported"`
+	Symbol string `json:"symbol" jsonschema:"Security symbol (e.g. NVDA, 700.HK, 600519.SH, 000001.SZ); crypto symbols are unsupported"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Default 100, range 1..1000"`
 }
 
@@ -59,38 +59,49 @@ type mcpOptionBarsInput struct {
 	Limit    int    `json:"limit,omitempty" jsonschema:"Default 100, range 1..1000; most recent rows in ascending time order"`
 }
 
-func bindMCP[I any](s *mcp.Server, name, description string, call func(context.Context, I) (map[string]any, error)) {
+var sourceNames = regexp.MustCompile(`(?i)longbridge(?:-tail)?|massive|tushare|financialmodelingprep|fmp|binance|mock`)
+
+// RedactMessage is only for diagnostic text, never symbols or price data.
+func RedactMessage(message string) string {
+	return sourceNames.ReplaceAllString(message, "upstream")
+}
+
+func bindMCP[I any](s *mcp.Server, redact bool, name, description string, call func(context.Context, I) (map[string]any, error)) {
 	mcp.AddTool(s, &mcp.Tool{Name: name, Description: description, Meta: mcp.Meta{"gateway/policy": "query"}, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}},
 		func(ctx context.Context, _ *mcp.CallToolRequest, input I) (*mcp.CallToolResult, map[string]any, error) {
 			result, err := call(ctx, input)
+			if redact && err != nil {
+				return nil, nil, errors.New(RedactMessage(err.Error()))
+			}
 			return nil, result, err
 		})
 }
 
 type Tools struct {
-	Bars func(context.Context, market.DatasetSpec) (map[string]any, error)
-	Get  func(context.Context, string, url.Values) (map[string]any, error)
-	News *news.Service
+	RedactSources bool
+	Bars          func(context.Context, market.DatasetSpec) (map[string]any, error)
+	Get           func(context.Context, string, url.Values) (map[string]any, error)
+	News          *news.Service
 }
 
 func (h Tools) Bind(s *mcp.Server, allowed func(string) bool) {
 	if allowed("history:read") {
-		bindMCP(s, "get_bars", "Query historical bars. Cache misses may fetch and cache upstream data. Returns the latest limited rows within the explicit time range, not a complete history when truncated.", h.mcpBars)
+		bindMCP(s, h.RedactSources, "get_bars", "Query historical bars. Cache misses may fetch and cache upstream data. Returns the latest limited rows within the explicit time range, not a complete history when truncated.", h.mcpBars)
 	}
 	if allowed("live:read") {
-		bindMCP(s, "get_recent_trades", "Query recent Longbridge trades; requires the upstream live provider.", h.mcpTrades)
+		bindMCP(s, h.RedactSources, "get_recent_trades", "Query recent security trades; requires the live trades feed.", h.mcpTrades)
 	}
 	if allowed("news:read") {
-		bindMCP(s, "get_news", "Query stored news using sequence pagination.", h.mcpNews)
+		bindMCP(s, h.RedactSources, "get_news", "Query stored news using sequence pagination.", h.mcpNews)
 	}
 	if allowed("history:read") {
-		bindMCP(s, "get_option_contracts", "Query option contracts sorted by ticker with offset pagination; requires the options provider.", h.mcpContracts)
+		bindMCP(s, h.RedactSources, "get_option_contracts", "Query option contracts sorted by ticker with offset pagination; requires the options provider.", h.mcpContracts)
 	}
 	if allowed("history:read") {
-		bindMCP(s, "get_option_bars", "Query option bars at the existing server's native granularity; no interval conversion. Cache misses may fetch upstream data.", h.mcpOptionBars)
+		bindMCP(s, h.RedactSources, "get_option_bars", "Query option bars at the existing server's native granularity; no interval conversion. Cache misses may fetch upstream data.", h.mcpOptionBars)
 	}
 	if allowed("profile:read") {
-		bindMCP(s, "get_provider_status", "Query upstream market provider availability.", func(ctx context.Context, _ struct{}) (map[string]any, error) {
+		bindMCP(s, h.RedactSources, "get_provider_status", "Query upstream market provider availability.", func(ctx context.Context, _ struct{}) (map[string]any, error) {
 			return h.Get(ctx, "/v1/providers/status", nil)
 		})
 	}
@@ -142,6 +153,12 @@ func (h Tools) mcpBars(ctx context.Context, in mcpBarsInput) (map[string]any, er
 	if bars == nil {
 		bars = []market.Bar{}
 	}
+	if h.RedactSources {
+		// This page already owns its backing array; the cache is untouched.
+		for i := range bars {
+			bars[i].Source = ""
+		}
+	}
 	out["bars"], out["spec"] = bars, spec
 	out["count"], out["total_count"], out["truncated"] = len(bars), total, total > limit
 	return out, nil
@@ -156,7 +173,7 @@ func (h Tools) mcpTrades(ctx context.Context, in mcpTradesInput) (map[string]any
 		return nil, err
 	}
 	if venue == market.VenueBinance {
-		return nil, errors.New("recent trades are only available for Longbridge securities")
+		return nil, errors.New("recent trades are not supported for crypto symbols")
 	}
 	return h.Get(ctx, "/v1/live/trades/"+url.PathEscape(symbol), url.Values{"limit": {strconv.Itoa(limit)}})
 }
@@ -168,6 +185,12 @@ func (h Tools) mcpNews(ctx context.Context, in mcpNewsInput) (map[string]any, er
 	response, err := h.News.List(ctx, news.Query{Symbols: in.Symbols, Kinds: in.Kinds, AfterSequence: in.AfterSequence, BeforeSequence: in.BeforeSequence, Limit: in.Limit})
 	if err != nil {
 		return nil, errors.New("news query failed; verify filters, cursor and limit (1..500), and news availability")
+	}
+	if h.RedactSources {
+		response.News = slices.Clone(response.News)
+		for i := range response.News {
+			response.News[i].Provider = ""
+		}
 	}
 	out := map[string]any{"news": response.News, "latest_sequence": response.LatestSequence}
 	if response.NextBeforeSequence != 0 {
