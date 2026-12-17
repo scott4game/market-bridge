@@ -11,7 +11,7 @@ import (
 
 func TestIsolationAndRecovery(t *testing.T) {
 	dir := t.TempDir()
-	limits := Limits{RPM: 600, Concurrent: 1, Global: 2, Seconds: 1, Days: 30}
+	limits := Limits{RPM: 600, Concurrent: 1, Global: 2, Seconds: 60, Days: 30}
 	db, err := Open(dir, limits)
 	if err != nil {
 		t.Fatal(err)
@@ -33,6 +33,8 @@ func TestIsolationAndRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	entered := make(chan bool, 1)
+	hold, release := context.WithCancel(t.Context())
+	defer release()
 	done := make(chan int, 1)
 	const call = `{"method":"tools/call","params":{"name":"get_bars","arguments":{"symbol":"NVDA","interval":"1m","limit":1,"from":"2026-01-01T00:00:00Z","to":"2026-01-02T00:00:00Z"}}}`
 	test := func(key, body string) int {
@@ -41,8 +43,12 @@ func TestIsolationAndRecovery(t *testing.T) {
 		w := httptest.NewRecorder()
 		db.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if key == a {
-				entered <- true
-				<-r.Context().Done()
+				if hold.Err() == nil {
+					entered <- true
+					<-hold.Done()
+				} else {
+					<-r.Context().Done()
+				}
 				return
 			}
 			w.Write([]byte(`{"result":{"structuredContent":{"count":5,"source":"mock"}}}`))
@@ -71,7 +77,11 @@ func TestIsolationAndRecovery(t *testing.T) {
 	if len(report("active", "", "")) != 1 {
 		t.Fatal("missing active")
 	}
+	release()
 	<-done
+	// Exercise the real timeout independently of the concurrent requests above.
+	db.limits.Seconds = 1
+	test(a, call)
 	if len(report("logs", "a", "timeout")) != 1 || len(report("usage", "", "")) != 2 {
 		t.Fatal("missing audit")
 	}
