@@ -83,8 +83,13 @@ func TestDatasetBuildTimeoutReleasesWorker(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitForState(t, store, status.DatasetID, "failed")
-	if store.ActiveBuilds("alice") != 0 {
-		t.Fatal("timed out build remained active")
+	// generate publishes the failure before the worker's deferred quota release.
+	deadline := time.Now().Add(time.Second)
+	for store.ActiveBuilds("alice") != 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("timed out build remained active")
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 
