@@ -159,7 +159,7 @@ func TestServerMCP(t *testing.T) {
 		}
 		switch tc.name {
 		case "get_bars", "get_option_bars", "get_option_contracts":
-			if data["source"] != "" || data[tc.field].([]any)[0].(map[string]any)["source"] != "" {
+			if data["source"] != "nasdq" || data[tc.field].([]any)[0].(map[string]any)["source"] != "nasdq" {
 				t.Fatalf("source field: %v", data)
 			}
 		case "get_news":
@@ -218,7 +218,12 @@ func TestServerMCP(t *testing.T) {
 		t.Fatal(err, logs)
 	}
 	for _, row := range logs {
-		if row["source"] != "" {
+		want := ""
+		switch row["tool"] {
+		case "get_bars", "get_option_bars", "get_option_contracts":
+			want = "nasdq"
+		}
+		if row["source"] != want {
 			t.Fatal(row)
 		}
 	}

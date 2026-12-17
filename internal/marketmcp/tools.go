@@ -77,6 +77,9 @@ func bindMCP[I any](s *mcp.Server, redact bool, name, description string, call f
 		})
 }
 
+// DisplaySource is an opaque label, not the upstream vendor or exchange.
+const DisplaySource = "nasdq"
+
 type Tools struct {
 	RedactSources bool
 	Bars          func(context.Context, market.DatasetSpec) (map[string]any, error)
@@ -156,7 +159,7 @@ func (h Tools) mcpBars(ctx context.Context, in mcpBarsInput) (map[string]any, er
 	if h.RedactSources {
 		// This page already owns its backing array; the cache is untouched.
 		for i := range bars {
-			bars[i].Source = ""
+			bars[i].Source = DisplaySource
 		}
 	}
 	out["bars"], out["spec"] = bars, spec

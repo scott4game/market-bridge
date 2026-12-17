@@ -51,7 +51,7 @@ Check HTTP status, JSON-RPC error and result.isError before reading result.struc
 
 All users receive the same tools. Arguments are strings unless noted; omitted filters impose no constraint. Data depends on configured feeds.
 
-Server MCP keeps source, provider and plan fields as empty strings. Use us, hk, ashare, index, crypto, options, options_live, news, live and history_policy for availability. The providers map is empty. Warnings retain codes and retry metadata.
+Server MCP uses nasdq as a display alias for bar and option source fields, not a vendor or exchange identifier. Provider and plan fields remain empty. Use us, hk, ashare, index, crypto, options, options_live, news, live and history_policy for availability. The providers map is empty. Warnings retain codes and retry metadata.
 
 | Tool | 必填 / Required | 可选 / Optional |
 |---|---|---|
@@ -67,15 +67,15 @@ Sample arguments → selected structuredContent fields, with illustrative values
 ```text
 get_bars
 {"symbol":"NVDA","interval":"1d","from":"2026-08-03T00:00:00Z","to":"2026-08-10T00:00:00Z","limit":1}
-→ {"bars":[{"timestamp":"2026-08-07T00:00:00Z","close":"251.850000","completed":true,"source":""}],"count":1,"total_count":5,"truncated":true,"source":"","spec":{"session":"regular"}}
+→ {"bars":[{"timestamp":"2026-08-07T00:00:00Z","close":"251.850000","completed":true,"source":"nasdq"}],"count":1,"total_count":5,"truncated":true,"source":"nasdq","spec":{"session":"regular"}}
 get_recent_trades
 {"symbol":"700.HK","limit":5} → {"symbol":"700.HK","trades":[]}
 get_news
 {"symbols":["NVDA"],"limit":10} → {"news":[{"sequence":1,"provider":""}],"latest_sequence":1}
 get_option_contracts
-{"underlying":"NVDA","type":"put"} → {"source":"","contracts":[{"ticker":"O:NVDA261002P00190000","source":""}],"count":1,"total_count":1,"truncated":false}
+{"underlying":"NVDA","type":"put"} → {"source":"nasdq","contracts":[{"ticker":"O:NVDA261002P00190000","source":"nasdq"}],"count":1,"total_count":1,"truncated":false}
 get_option_bars
-{"contract":"O:NVDA261002P00190000","from":"2026-08-27","to":"2026-08-30"} → {"source":"","bars":[{"timestamp":"2026-08-28T00:00:00Z","close":"1.300000","source":""}],"count":1}
+{"contract":"O:NVDA261002P00190000","from":"2026-08-27","to":"2026-08-30"} → {"source":"nasdq","bars":[{"timestamp":"2026-08-28T00:00:00Z","close":"1.300000","source":"nasdq"}],"count":1}
 get_provider_status
 {} → {"us":{"state":"enabled","provider":"","plan":""},"live":{"state":"disabled","provider":""},"history_policy":{"cooldown_seconds":600,"providers":{},"routes":{"us":{"provider":"","max_years":5}}}}
 ```

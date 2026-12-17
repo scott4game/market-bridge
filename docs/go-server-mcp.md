@@ -51,7 +51,7 @@ MCP-Protocol-Version: 2025-11-25
 
 所有用户可调用同样的工具。除特别注明外参数为字符串；可选过滤条件默认不限。实际行情取决于数据源。
 
-服务端 MCP 保留 source、provider、plan 字段，值统一为空字符串。按 us、hk、ashare、index、crypto、options、options_live、news、live 和 history_policy 查看状态；providers 映射为空。部分数据警告保留错误码与重试信息。
+服务端 MCP 行情和期权的 source 统一使用展示别名 nasdq，不表示实际供应商或交易所。provider 和 plan 仍为空字符串。按 us、hk、ashare、index、crypto、options、options_live、news、live 和 history_policy 查看状态；providers 映射为空。部分数据警告保留错误码与重试信息。
 
 | Tool | 必填 / Required | 可选 / Optional |
 |---|---|---|
@@ -67,15 +67,15 @@ MCP-Protocol-Version: 2025-11-25
 ```text
 get_bars
 {"symbol":"NVDA","interval":"1d","from":"2026-08-03T00:00:00Z","to":"2026-08-10T00:00:00Z","limit":1}
-→ {"bars":[{"timestamp":"2026-08-07T00:00:00Z","close":"251.850000","completed":true,"source":""}],"count":1,"total_count":5,"truncated":true,"source":"","spec":{"session":"regular"}}
+→ {"bars":[{"timestamp":"2026-08-07T00:00:00Z","close":"251.850000","completed":true,"source":"nasdq"}],"count":1,"total_count":5,"truncated":true,"source":"nasdq","spec":{"session":"regular"}}
 get_recent_trades
 {"symbol":"700.HK","limit":5} → {"symbol":"700.HK","trades":[]}
 get_news
 {"symbols":["NVDA"],"limit":10} → {"news":[{"sequence":1,"provider":""}],"latest_sequence":1}
 get_option_contracts
-{"underlying":"NVDA","type":"put"} → {"source":"","contracts":[{"ticker":"O:NVDA261002P00190000","source":""}],"count":1,"total_count":1,"truncated":false}
+{"underlying":"NVDA","type":"put"} → {"source":"nasdq","contracts":[{"ticker":"O:NVDA261002P00190000","source":"nasdq"}],"count":1,"total_count":1,"truncated":false}
 get_option_bars
-{"contract":"O:NVDA261002P00190000","from":"2026-08-27","to":"2026-08-30"} → {"source":"","bars":[{"timestamp":"2026-08-28T00:00:00Z","close":"1.300000","source":""}],"count":1}
+{"contract":"O:NVDA261002P00190000","from":"2026-08-27","to":"2026-08-30"} → {"source":"nasdq","bars":[{"timestamp":"2026-08-28T00:00:00Z","close":"1.300000","source":"nasdq"}],"count":1}
 get_provider_status
 {} → {"us":{"state":"enabled","provider":"","plan":""},"live":{"state":"disabled","provider":""},"history_policy":{"cooldown_seconds":600,"providers":{},"routes":{"us":{"provider":"","max_years":5}}}}
 ```

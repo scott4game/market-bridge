@@ -71,12 +71,12 @@ func (h *HTTP) mountMCP(mux *http.ServeMux) {
 			case path == "/v1/providers/status":
 				return anonymousStatus(out), nil
 			case strings.HasPrefix(path, "/v1/options/"):
-				out["source"] = ""
+				out["source"] = marketmcp.DisplaySource
 				for _, field := range []string{"contracts", "bars"} {
 					rows, _ := out[field].([]any)
 					for _, row := range rows {
 						if item, ok := row.(map[string]any); ok {
-							item["source"] = ""
+							item["source"] = marketmcp.DisplaySource
 						}
 					}
 				}
@@ -97,7 +97,7 @@ func (h *HTTP) mountMCP(mux *http.ServeMux) {
 				return nil, err
 			}
 			out = maps.Clone(out)
-			out["source"] = ""
+			out["source"] = marketmcp.DisplaySource
 			if msg, ok := out["warning"].(string); ok {
 				out["warning"] = marketmcp.RedactMessage(msg)
 			}
